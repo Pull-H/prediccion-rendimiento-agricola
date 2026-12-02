@@ -27,6 +27,8 @@ services:
       DATA_DIR: /app/data
       ARTIFACT_DIR: /app/artifacts
       PUBLICATION_DIR: /app/publication
+      API_GEMINI: ${API_GEMINI:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
     volumes:
       - app_data:/app/data
       - model_artifacts:/app/artifacts

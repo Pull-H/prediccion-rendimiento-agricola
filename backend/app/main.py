@@ -1,3 +1,5 @@
+import base64
+import binascii
 import csv
 import os
 import secrets
@@ -18,6 +20,7 @@ from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
 from .db import Base, SessionLocal, engine, get_db
+from .assistant import GeminiError, gemini_answer, preference_command
 from .models import Audit, Dataset, Experiment, GeneratedReport, ModelVersion, Parcel, Prediction, SessionToken, User, now
 from .reports import report_bytes
 from .security import create_token, current_user, ensure_secret, hasher, require_roles, user_json, ROLES
@@ -109,6 +112,35 @@ class NavigationBody(BaseModel):
 
 class AssistantBody(BaseModel):
     question: str = Field(min_length=3, max_length=500)
+    language: Literal["es", "en"] = "es"
+    channel: Literal["text", "voice"] = "text"
+    mode: Literal["local", "gemini"] = "local"
+
+
+class PreferenceBody(BaseModel):
+    action: Literal["theme.dark", "theme.light", "language.en", "language.es"]
+
+class VoiceBody(BaseModel):
+    audio: str = Field(min_length=4, max_length=700_000)
+    mime_type: Literal["audio/webm", "audio/ogg", "audio/mp4", "audio/wav"]
+    preview: bool = False
+
+@app.post("/api/assistant/transcribe")
+def transcribe_voice(body: VoiceBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    try:
+        base64.b64decode(body.audio, validate=True)
+    except (ValueError, binascii.Error):
+        raise HTTPException(422, detail="invalid_audio") from None
+    user_id = user.id
+    db.rollback()
+    try:
+        transcript = gemini_answer("Transcribe this clip.", "es", {"mime_type": body.mime_type, "data": body.audio})
+    except GeminiError as exc:
+        event(db, "assistant.error", user_id, {"channel": "voice", "mode": "transcription", "reason": str(exc)})
+        raise HTTPException(503 if str(exc) == "not_configured" else 502, detail=str(exc))
+    if not body.preview:
+        event(db, "assistant.transcribe", user_id, {"channel": "voice", "mode": "gemini"})
+    return {"text": "" if transcript.strip().upper() == "[NO_SPEECH]" else transcript[:500]}
 
 @app.get("/health")
 def health(db: Session = Depends(get_db)):
@@ -541,24 +573,51 @@ def navigation(body: NavigationBody, user: User = Depends(current_user), db: Ses
     event(db, f"navigation.{body.direction}", user.id, {"module": body.module})
     return {"ok": True}
 
+@app.post("/api/audit/preferences")
+def audit_preference(body: PreferenceBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    event(db, "preferences.change", user.id, {"action": body.action, "channel": "manual"})
+    return {"ok": True}
+
 @app.post("/api/assistant/ask")
 def ask_assistant(body: AssistantBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    details = {"channel": body.channel, "language": body.language}
+    action = preference_command(body.question)
+    if action:
+        event(db, "assistant.command", user.id, {**details, "action": action})
+        return {"answer": "", "sources": [], "mode": "command", "action": action}
+    if body.mode == "gemini":
+        # Release the authentication read transaction before waiting on the provider.
+        user_id = user.id
+        db.rollback()
+        try:
+            answer = gemini_answer(body.question, body.language)
+        except GeminiError as exc:
+            event(db, "assistant.error", user_id, {**details, "mode": "gemini", "reason": str(exc)})
+            raise HTTPException(503 if str(exc) == "not_configured" else 502, detail=str(exc))
+        event(db, "assistant.ask", user_id, {**details, "mode": "gemini"})
+        return {"answer": answer, "sources": [], "mode": "gemini"}
+    event(db, "assistant.ask", user.id, {**details, "mode": "local"})
+    en = body.language == "en"
     question = body.question.lower()
-    if any(word in question for word in ("modelo", "métrica", "mae", "rmse", "rendimiento")):
+    if any(word in question for word in ("model", "métrica", "metric", "mae", "rmse", "rendimiento", "yield")):
         models = db.scalars(select(ModelVersion).where(research_condition(ModelVersion)).order_by(desc(ModelVersion.id)).limit(5)).all()
         if not models:
-            return {"answer": "No hay modelos entrenados registrados. No puedo informar métricas todavía.", "sources": [], "mode": "consulta estructurada"}
+            return {"answer": "No trained models have been registered yet." if en else "No hay modelos entrenados registrados. No puedo informar métricas todavía.", "sources": [], "mode": "consulta estructurada"}
         lines = []
         for model in models:
             scope = "demostración sintética" if model.synthetic else "datos importados"
-            lines.append(f"Modelo {model.id} ({model.model_type}, {scope}): {model.metrics.get('test', {})}")
+            if en:
+                scope = "synthetic demonstration" if model.synthetic else "imported data"
+            lines.append(f"{'Model' if en else 'Modelo'} {model.id} ({model.model_type}, {scope}): {model.metrics.get('test', {})}")
         return {"answer": "\n".join(lines), "sources": [f"model_versions:{x.id}" for x in models], "mode": "consulta estructurada"}
-    if any(word in question for word in ("dataset", "datos", "fuente", "variable")):
+    if any(word in question for word in ("data", "datos", "fuente", "source", "variable")):
         datasets = db.scalars(select(Dataset).where(research_condition(Dataset)).order_by(desc(Dataset.id)).limit(5)).all()
         if not datasets:
-            return {"answer": "No hay datasets registrados.", "sources": [], "mode": "consulta estructurada"}
+            return {"answer": "No datasets have been registered." if en else "No hay datasets registrados.", "sources": [], "mode": "consulta estructurada"}
+        if en:
+            return {"answer": "\n".join(f"Dataset {x.id}: {x.name}; {x.row_count} records; {'synthetic' if x.synthetic else 'imported'}; variables: {', '.join(x.variables)}" for x in datasets), "sources": [f"datasets:{x.id}" for x in datasets], "mode": "consulta estructurada"}
         return {"answer": "\n".join(f"Dataset {x.id}: {x.name}; {x.row_count} registros; {'sintético' if x.synthetic else 'importado'}; variables: {', '.join(x.variables)}" for x in datasets), "sources": [f"datasets:{x.id}" for x in datasets], "mode": "consulta estructurada"}
-    return {"answer": "Solo puedo consultar datasets y resultados registrados. Reformula la pregunta para referirse a un dataset, variable, modelo o métrica.", "sources": [], "mode": "consulta estructurada"}
+    return {"answer": "Ask about a registered dataset, variable, model or metric." if en else "Solo puedo consultar datasets y resultados registrados. Reformula la pregunta para referirse a un dataset, variable, modelo o métrica.", "sources": [], "mode": "consulta estructurada"}
 
 @app.get("/api/reports/{kind}.{ext}")
 def report(kind: Literal["operational", "managerial", "scientific"], ext: Literal["pdf", "docx", "xlsx"], user: User = Depends(current_user), db: Session = Depends(get_db)):

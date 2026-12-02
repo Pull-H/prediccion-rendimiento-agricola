@@ -2,7 +2,9 @@ import ResearchPage from './ResearchPage'
 import PublicationPage from './PublicationPage'
 import StatisticsPage from './StatisticsPage'
 import PredictionForm from './PredictionForm'
-﻿import { useEffect, useState, type ButtonHTMLAttributes, type FormEvent, type ReactNode } from 'react'
+import Assistant from './ChatAssistant'
+import { PreferenceControls, usePreferences } from './preferences'
+import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as Dialog from '@radix-ui/react-dialog'
@@ -24,10 +26,11 @@ const nav: { label: string; path: string; icon: LucideIcon }[] = [
   { label: 'Artículo y figuras', path: '/articulo', icon: FileText },
   { label: 'Predicciones', path: '/predicciones', icon: Sparkles },
   { label: 'Informes', path: '/informes', icon: FileBarChart2 },
-  { label: 'Consulta de resultados', path: '/asistente', icon: CircleHelp },
+  { label: 'Asistente', path: '/asistente', icon: CircleHelp },
   { label: 'Auditoría', path: '/auditoria', icon: ShieldCheck },
   { label: 'Usuarios', path: '/usuarios', icon: Users },
 ]
+const navEn = ['Overview', 'Datasets', 'Units and map', 'Laboratory', 'Research', 'Statistical tests', 'Article and figures', 'Predictions', 'Reports', 'Assistant', 'Audit log', 'Users']
 
 function cx(...values: (string | false | undefined)[]) { return values.filter(Boolean).join(' ') }
 function Button({ children, variant = 'primary', className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'outline' }) {
@@ -47,33 +50,82 @@ function Empty({ icon: Icon = Database, title, text, action }: { icon?: LucideIc
   return <div className="empty"><span className="empty-icon"><Icon size={24} /></span><h3>{title}</h3><p>{text}</p>{action}</div>
 }
 function ErrorBox({ error }: { error: unknown }) { return <div className="error-box" role="alert">{error instanceof Error ? error.message : 'No se pudo completar la solicitud.'}</div> }
-function Loading() { return <div className="loading"><span className="spinner" /> Cargando información…</div> }
+function Loading() { const { t } = usePreferences(); return <div className="loading"><span className="spinner" />{t('Cargando información…', 'Loading…')}</div> }
 function PageHeader({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
-  return <div className="page-header"><div><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{description}</p></div>{action && <div className="page-action">{action}</div>}</div>
+  const { language } = usePreferences()
+  const text = (value: string) => language === 'en' ? pageCopy[value] || value : value
+  return <div className="page-header"><div><span className="eyebrow">{text(eyebrow)}</span><h1>{text(title)}</h1><p>{text(description)}</p></div>{action && <div className="page-action">{action}</div>}</div>
+}
+const pageCopy: Record<string, string> = {
+  'VISIÓN GENERAL': 'OVERVIEW', 'Resumen de investigación': 'Research overview', 'Estado actual de tus datos, modelos y predicciones.': 'Current status of your data, models and predictions.',
+  'FUENTES DE DATOS': 'DATA SOURCES', 'Importa, valida y consulta los datos que sustentan tus experimentos.': 'Import, validate and browse the data behind your experiments.',
+  'TERRITORIO': 'GEOGRAPHY', 'Unidades y mapa': 'Units and map', 'Explora la cobertura espacial de los registros disponibles.': 'Explore the spatial coverage of available records.',
+  'CIENCIA DE DATOS': 'DATA SCIENCE', 'Laboratorio de modelos': 'Model laboratory', 'Entrena, compara y revisa experimentos reproducibles.': 'Train, compare and review reproducible experiments.',
+  'INFERENCIA': 'INFERENCE', 'Predicciones': 'Predictions', 'Estima el rendimiento en t/ha usando un modelo entrenado y entradas compatibles.': 'Estimate yield in t/ha using a trained model and compatible inputs.',
+  'DOCUMENTOS': 'DOCUMENTS', 'Informes y exportaciones': 'Reports and exports', 'Genera documentos a partir de los datos y resultados realmente almacenados.': 'Generate documents from stored data and results.',
+  'ADMINISTRACIÓN': 'ADMINISTRATION', 'Usuarios y roles': 'Users and roles', 'Crea cuentas y consulta sus permisos asignados.': 'Create accounts and view their assigned permissions.',
 }
 function ResearchNote({ children }: { children?: ReactNode }) { return <div className="demo-note"><CircleHelp size={17} /><span>{children || 'Las métricas describen los experimentos registrados; no acreditan validación agronómica externa.'}</span></div> }
 
 const loginSchema = z.object({ email: z.string().email('Introduce un correo válido.'), password: z.string().min(1, 'Introduce tu contraseña.') })
 type LoginFields = z.infer<typeof loginSchema>
 function Login({ onLogin }: { onLogin: (user: User) => void }) {
+  const { t } = usePreferences()
   const form = useForm<LoginFields>({ resolver: zodResolver(loginSchema) })
   const mutation = useMutation({ mutationFn: (values: LoginFields) => request<{ user?: User } & Partial<User>>('/auth/login', { method: 'POST', body: JSON.stringify(values) }), onSuccess: (result) => onLogin(result.user || result as User) })
-  return <div className="login-page"><div className="login-art"><div className="login-brand"><Brand light /></div><div className="login-art-content"><span className="login-tag">PLATAFORMA DE INVESTIGACIÓN</span><h1>Del campo a la evidencia.</h1><p>Investiga el rendimiento agrícola con datos importados, modelos predictivos y evaluación reproducible.</p><div className="login-art-line"><span /><span /><span /></div></div><div className="login-art-footer">Ciencia de datos para una agricultura mejor informada</div></div><main className="login-main"><div className="login-card"><span className="login-kicker"><Leaf size={16} /> BIENVENIDO A AGROVISIÓN</span><h2>Inicia sesión</h2><p>Accede a tus datasets, experimentos y predicciones.</p><form onSubmit={form.handleSubmit(values => mutation.mutate(values))}><label htmlFor="email">Correo electrónico</label><input id="email" type="email" autoComplete="username" placeholder="nombre@institucion.edu" {...form.register('email')} />{form.formState.errors.email && <small className="field-error">{form.formState.errors.email.message}</small>}<label htmlFor="password">Contraseña</label><input id="password" type="password" autoComplete="current-password" placeholder="Tu contraseña" {...form.register('password')} />{form.formState.errors.password && <small className="field-error">{form.formState.errors.password.message}</small>}{mutation.error && <ErrorBox error={mutation.error} />}<Button className="login-button" disabled={mutation.isPending}>{mutation.isPending ? 'Ingresando…' : <>Ingresar a la plataforma <ArrowRight size={18} /></>}</Button></form><div className="login-help">Solicita una cuenta al administrador de la plataforma.</div></div><div className="login-bottom">AgroVisión · Plataforma de investigación agrícola</div></main></div>
+  return <div className="login-page">
+    <div className="login-art"><div className="login-brand"><Brand light /></div><div className="login-art-content"><span className="login-tag">{t('PLATAFORMA DE INVESTIGACIÓN', 'RESEARCH PLATFORM')}</span><h1>{t('Del campo a la evidencia.', 'From field to evidence.')}</h1><p>{t('Investiga el rendimiento agrícola con datos importados, modelos predictivos y evaluación reproducible.', 'Study crop yield with imported data, predictive models and reproducible evaluation.')}</p><div className="login-art-line"><span /><span /><span /></div></div><div className="login-art-footer">{t('Ciencia de datos para una agricultura mejor informada', 'Data science for better-informed agriculture')}</div></div>
+    <main className="login-main"><div className="login-card">
+      <PreferenceControls />
+      <span className="login-kicker"><Leaf size={16} />{t('BIENVENIDO A AGROVISIÓN', 'WELCOME TO AGROVISIÓN')}</span><h2>{t('Inicia sesión', 'Sign in')}</h2><p>{t('Accede a tus datasets, experimentos y predicciones.', 'Access your datasets, experiments and predictions.')}</p>
+      <form onSubmit={form.handleSubmit(values => mutation.mutate(values))}>
+        <label htmlFor="email">{t('Correo electrónico', 'Email')}</label><input id="email" type="email" autoComplete="username" {...form.register('email')} />{form.formState.errors.email && <small className="field-error">{t('Introduce un correo válido.', 'Enter a valid email address.')}</small>}
+        <label htmlFor="password">{t('Contraseña', 'Password')}</label><input id="password" type="password" autoComplete="current-password" {...form.register('password')} />{form.formState.errors.password && <small className="field-error">{t('Introduce tu contraseña.', 'Enter your password.')}</small>}
+        {mutation.error && <p role="alert" className="error-box">{t('No se pudo iniciar sesión.', 'Could not sign in.')}</p>}
+        <Button className="login-button" disabled={mutation.isPending}>{mutation.isPending ? t('Ingresando…', 'Signing in…') : t('Ingresar a la plataforma', 'Sign in to the platform')} <ArrowRight size={18} /></Button>
+      </form>
+      <div className="login-help">{t('Solicita una cuenta al administrador de la plataforma.', 'Ask the platform administrator for an account.')}</div>
+    </div><div className="login-bottom">AgroVisión · {t('Plataforma de investigación agrícola', 'Agricultural research platform')}</div></main>
+  </div>
 }
 
-function Brand({ light = false }: { light?: boolean }) { return <div className={cx('brand', light && 'brand-light')}><span className="brand-mark"><Sprout size={25} strokeWidth={2.3} /></span><span><strong>AgroVisión</strong><small>Rendimiento inteligente</small></span></div> }
+function Brand({ light = false }: { light?: boolean }) { const { t } = usePreferences(); return <div className={cx('brand', light && 'brand-light')}><span className="brand-mark"><Sprout size={25} strokeWidth={2.3} /></span><span><strong>AgroVisión</strong><small>{t('Rendimiento inteligente', 'Intelligent yield')}</small></span></div> }
 
 function Shell({ user, onLogout, children }: { user: User; onLogout: () => void; children: ReactNode }) {
+  const { t } = usePreferences()
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
-  const current = nav.find(item => item.path === location.pathname)
+  const localized = nav.map((item, index) => ({ ...item, label: t(item.label, navEn[index]) }))
+  const current = localized.find(item => item.path === location.pathname)
   useEffect(() => {
     const module = location.pathname === '/' ? 'resumen' : location.pathname.replace(/^\//, '')
     if (!/^[a-z-]{2,40}$/.test(module)) return
     request('/audit/navigation', { method: 'POST', body: JSON.stringify({ module, direction: 'enter' }) }).catch(() => {})
     return () => { request('/audit/navigation', { method: 'POST', body: JSON.stringify({ module, direction: 'leave' }) }).catch(() => {}) }
   }, [location.pathname])
-  return <div className="shell"><aside className={cx('sidebar', mobileOpen && 'sidebar-open')}><div className="sidebar-top"><Brand /><button className="mobile-close" aria-label="Cerrar menú" onClick={() => setMobileOpen(false)}><X size={20} /></button></div><div className="nav-label">ESPACIO DE TRABAJO</div><nav aria-label="Navegación principal">{nav.filter(item => user.role === 'admin' || !['/auditoria', '/usuarios'].includes(item.path)).map(item => <NavLink key={item.path} to={item.path} end={item.path === '/'} onClick={() => setMobileOpen(false)} className={({ isActive }) => cx('nav-item', isActive && 'active')}><item.icon size={19} strokeWidth={1.9} />{item.label}</NavLink>)}</nav><div className="sidebar-bottom"><div className="sidebar-context"><span className="sidebar-context-icon"><BookOpen size={18} /></span><strong>Contexto científico</strong><p>Las métricas se muestran solo cuando provienen de experimentos registrados.</p></div><button className="profile" onClick={onLogout} title="Cerrar sesión"><span className="avatar">{(user.full_name || user.name || user.email || 'U').charAt(0).toUpperCase()}</span><span className="profile-info"><strong>{user.full_name || user.name || user.email}</strong><small>{user.role || 'Usuario'}</small></span><LogOut size={17} /></button></div></aside>{mobileOpen && <button className="mobile-scrim" aria-label="Cerrar menú" onClick={() => setMobileOpen(false)} />}<div className="main-column"><header className="topbar"><div className="topbar-left"><button className="menu-button" aria-label="Abrir menú" onClick={() => setMobileOpen(true)}><Menu size={21} /></button><span className="breadcrumb">Plataforma <span>/</span> <strong>{current?.label || 'AgroVisión'}</strong></span></div><div className="topbar-right"><span className="system-pill"><span /> Entorno de investigación</span><span className="top-avatar">{(user.full_name || user.name || user.email || 'U').charAt(0).toUpperCase()}</span></div></header><main className="content">{children}</main></div></div>
+  const close = () => setMobileOpen(false)
+  const closeLabel = t('Cerrar menú', 'Close menu')
+  return <div className="shell">
+    <aside className={cx('sidebar', mobileOpen && 'sidebar-open')}>
+      <div className="sidebar-top"><Brand /><button className="mobile-close" aria-label={closeLabel} onClick={close}><X size={20} /></button></div>
+      <div className="nav-label">{t('ESPACIO DE TRABAJO', 'WORKSPACE')}</div>
+      <nav aria-label={t('Navegación principal', 'Main navigation')}>
+        {localized.filter(item => user.role === 'admin' || !['/auditoria', '/usuarios'].includes(item.path)).map(item => <NavLink key={item.path} to={item.path} end={item.path === '/'} onClick={close} className={({ isActive }) => cx('nav-item', isActive && 'active')}><item.icon size={19} strokeWidth={1.9} />{item.label}</NavLink>)}
+      </nav>
+      <div className="sidebar-bottom">
+        <div className="sidebar-context"><span className="sidebar-context-icon"><BookOpen size={18} /></span><strong>{t('Contexto científico', 'Scientific context')}</strong><p>{t('Las métricas se muestran solo cuando provienen de experimentos registrados.', 'Only metrics from registered experiments are shown.')}</p></div>
+        <button className="profile" onClick={onLogout} title={t('Cerrar sesión', 'Sign out')}><span className="avatar">{(user.full_name || user.name || user.email || 'U').charAt(0).toUpperCase()}</span><span className="profile-info"><strong>{user.full_name || user.name || user.email}</strong><small>{user.role || t('Usuario', 'User')}</small></span><LogOut size={17} /></button>
+      </div>
+    </aside>
+    {mobileOpen && <button className="mobile-scrim" aria-label={closeLabel} onClick={close} />}
+    <div className="main-column">
+      <header className="topbar">
+        <div className="topbar-left"><button className="menu-button" aria-label={t('Abrir menú', 'Open menu')} onClick={() => setMobileOpen(true)}><Menu size={21} /></button><span className="breadcrumb">{t('Plataforma', 'Platform')} <span>/</span> <strong>{current?.label || 'AgroVisión'}</strong></span></div>
+        <div className="topbar-right"><span className="system-pill"><span /> {t('Entorno de investigación', 'Research workspace')}</span><PreferenceControls audit /><span className="top-avatar">{(user.full_name || user.name || user.email || 'U').charAt(0).toUpperCase()}</span></div>
+      </header>
+      <main className="content">{children}</main>
+    </div>
+  </div>
 }
 
 function Dashboard() {
@@ -235,18 +287,14 @@ function UsersPage() {
   return <><PageHeader eyebrow="ADMINISTRACIÓN" title="Usuarios y roles" description="Crea cuentas y consulta sus permisos asignados." action={<Dialog.Root open={open} onOpenChange={setOpen}><Dialog.Trigger asChild><Button><Plus size={17} /> Crear usuario</Button></Dialog.Trigger><Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog"><div className="dialog-heading"><div><Dialog.Title>Crear usuario</Dialog.Title><Dialog.Description>Asigna un rol según las funciones que debe utilizar.</Dialog.Description></div><Dialog.Close className="icon-button" aria-label="Cerrar"><X size={19} /></Dialog.Close></div><form className="modal-form" onSubmit={form.handleSubmit(values => mutation.mutate(values))}><label htmlFor="user-name">Nombre</label><input id="user-name" {...form.register('name')} />{form.formState.errors.name && <small className="field-error">{form.formState.errors.name.message}</small>}<label htmlFor="user-email">Correo electrónico</label><input id="user-email" type="email" {...form.register('email')} />{form.formState.errors.email && <small className="field-error">{form.formState.errors.email.message}</small>}<label htmlFor="user-role">Rol</label><select id="user-role" {...form.register('role')}><option value="viewer">Consulta</option><option value="analyst">Analista agrícola</option><option value="researcher">Investigador</option><option value="admin">Administrador</option></select><label htmlFor="user-password">Contraseña inicial</label><input id="user-password" type="password" autoComplete="new-password" {...form.register('password')} />{form.formState.errors.password && <small className="field-error">{form.formState.errors.password.message}</small>}{mutation.error && <ErrorBox error={mutation.error} />}<div className="dialog-actions"><Dialog.Close asChild><Button variant="outline" type="button">Cancelar</Button></Dialog.Close><Button disabled={mutation.isPending}>{mutation.isPending ? 'Creando…' : 'Crear usuario'}</Button></div></form></Dialog.Content></Dialog.Portal></Dialog.Root>} /><label className="declared-note"><input type="checkbox" checked={showInactive} onChange={event => setShowInactive(event.target.checked)} /> Mostrar cuentas inactivas del historial</label><Panel className="table-panel">{query.isLoading ? <Loading /> : query.error ? <ErrorBox error={query.error} /> : <><div className="table-scroll"><table><thead><tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th></tr></thead><tbody>{users.map(user => <tr key={String(user.id)}><td><strong>{user.name || user.full_name || `Usuario #${user.id}`}</strong></td><td>{user.email}</td><td>{labels[user.role || ''] || user.role || '—'}</td><td><Badge tone={user.active === false ? 'neutral' : 'good'}>{user.active === false ? 'Inactivo' : 'Activo'}</Badge></td></tr>)}</tbody></table></div>{!users.length && <Empty icon={Users} title="Sin usuarios" text="Las cuentas registradas aparecerán aquí." />}</>}</Panel></>
 }
 
-function Assistant() {
-  const [question, setQuestion] = useState('')
-  const [history, setHistory] = useState<{ question: string; answer: string; sources: string[] }[]>([])
-  const mutation = useMutation({ mutationFn: (text: string) => request<{ answer: string; sources: string[]; mode: string }>('/assistant/ask', { method: 'POST', body: JSON.stringify({ question: text }) }), onSuccess: (answer, text) => { setHistory(items => [...items, { question: text, answer: answer.answer, sources: answer.sources || [] }]); setQuestion('') } })
-  function submit(event: FormEvent) { event.preventDefault(); if (question.trim().length >= 3) mutation.mutate(question.trim()) }
-  return <><PageHeader eyebrow="CONSULTA TÉCNICA" title="Consulta de resultados" description="Consulta estructurada de datasets y métricas almacenadas." /><div className="assistant-layout"><Panel title="Consulta tus resultados" subtitle="Las respuestas indican sus fuentes internas"><div className="assistant-history">{history.length ? history.map((item, index) => <div className="assistant-exchange" key={index}><div className="assistant-question">{item.question}</div><div className="assistant-answer"><span className="assistant-answer-icon"><Sprout size={17} /></span><div><p>{item.answer}</p>{item.sources.length > 0 && <small>Fuentes: {item.sources.join(', ')}</small>}</div></div></div>) : <Empty icon={CircleHelp} title="Haz una pregunta" text="Por ejemplo: ¿Qué datasets hay registrados? o ¿Cuáles son las métricas de los modelos?" />}</div><form className="assistant-form" onSubmit={submit}><input aria-label="Pregunta al asistente" value={question} onChange={event => setQuestion(event.target.value)} placeholder="Pregunta por un dataset, modelo o métrica…" maxLength={500} /><Button disabled={mutation.isPending || question.trim().length < 3}>{mutation.isPending ? 'Consultando…' : 'Consultar'} <ArrowRight size={16} /></Button></form>{mutation.error && <ErrorBox error={mutation.error} />}</Panel><div className="assistant-aside"><span><BookOpen size={20} /></span><h2>Respuestas verificables</h2><p>El asistente consulta registros internos y muestra sus fuentes. Su respuesta depende de la información disponible en el sistema.</p></div></div></>
-}
-
 function Audit() {
+  const { t } = usePreferences()
   const query = useQuery({ queryKey: ['audit'], queryFn: () => request<unknown>('/audit') })
   const events = listOf<RecordValue>(query.data)
-  return <><PageHeader eyebrow="TRAZABILIDAD" title="Auditoría" description="Consulta las acciones relevantes registradas en la plataforma." action={<Button variant="outline" onClick={() => query.refetch()}><RefreshCw size={16} /> Actualizar</Button>} />{query.isLoading ? <Loading /> : query.error ? <ErrorBox error={query.error} /> : <Panel className="table-panel"><div className="table-scroll"><table><thead><tr><th>Evento</th><th>Actor</th><th>Recurso</th><th>Fecha</th></tr></thead><tbody>{events.slice().reverse().map((event, index) => <tr key={String(event.id || index)}><td><strong>{String(event.action || event.event || event.event_type || 'Evento')}</strong></td><td>{String(event.user_email || event.actor || event.user_id || 'Sistema')}</td><td>{String(event.resource || event.entity_type || event.target || '—')}</td><td>{formatDate(event.created_at || event.timestamp)}</td></tr>)}</tbody></table></div>{!events.length && <Empty icon={ShieldCheck} title="No hay eventos" text="Las acciones auditadas aparecerán aquí." />}</Panel>}</>
+  return <><PageHeader eyebrow={t('TRAZABILIDAD', 'TRACEABILITY')} title={t('Auditoría', 'Audit log')} description={t('Últimos 200 eventos registrados.', 'Latest 200 recorded events.')} action={<Button variant="outline" onClick={() => query.refetch()}><RefreshCw size={16} />{t('Actualizar', 'Refresh')}</Button>} />{query.isLoading ? <Loading /> : query.error ? <ErrorBox error={query.error} /> : <Panel className="table-panel">
+    <div className="table-scroll"><table><thead><tr><th>{t('Evento', 'Event')}</th><th>{t('Actor', 'Actor')}</th><th>{t('Detalle', 'Details')}</th><th>{t('Fecha', 'Date')}</th></tr></thead>
+      <tbody>{events.map(event => <tr key={String(event.id)}><td><strong>{String(event.action)}</strong></td><td>{String(event.user_id ?? t('Sistema', 'System'))}</td><td>{Object.entries((event.detail || {}) as RecordValue).map(([key, value]) => `${key}: ${typeof value === 'object' ? JSON.stringify(value) : String(value)}`).join(' · ') || '—'}</td><td>{formatDate(event.created_at)}</td></tr>)}</tbody>
+    </table></div>{!events.length && <Empty icon={ShieldCheck} title={t('No hay eventos', 'No events')} text={t('Las acciones auditadas aparecerán aquí.', 'Audited activity will appear here.')} />}</Panel>}</>
 }
 
 function NotFound() { return <div className="not-found"><span><Search size={28} /></span><h1>Página no encontrada</h1><p>La ruta solicitada no existe en la plataforma.</p><Link className="button button-primary" to="/"><ArrowLeft size={17} /> Volver al resumen</Link></div> }

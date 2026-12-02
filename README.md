@@ -29,6 +29,25 @@ una cuenta administradora ni una contraseña de producción en el código.
 - Salud: http://localhost:8000/health
 - Detener conservando datos: `docker compose stop`
 
+### Apariencia, idioma y asistente
+
+- Los controles de tema claro/oscuro e idioma español/inglés guardan la preferencia
+  en el navegador. El manuscrito y sus anexos conservan el idioma original.
+- En **Asistente**, escribe o usa **Hablar**. Prueba «Modo oscuro», «Modo claro»,
+  «Cambia a inglés» o «Cambia a español». Estas órdenes se ejecutan sin llamar a
+  Gemini. El dictado depende del navegador y del permiso de micrófono; usa
+  `localhost` o HTTPS. En navegadores sin dictado queda disponible la entrada escrita.
+- Para consultas generales, el backend lee `API_GEMINI` del `.env` de la raíz
+  (o del entorno). `GEMINI_MODEL` es opcional y, en Docker, se configura también
+  desde `.env`; el predeterminado es `gemini-2.5-flash`. Reconstruye con
+  `docker compose up --build -d` para aplicar los cambios. La clave nunca se
+  envía a React. Gemini recibe el texto de la consulta; en **Resultados internos**
+  no se llama a Gemini y se muestran referencias a los registros consultados.
+- **Auditoría**, disponible solo para administradores, muestra los últimos 200
+  eventos persistidos. Registra el uso del asistente, el canal, los fallos del
+  proveedor y los cambios de preferencia en sesión, sin guardar audios, preguntas
+  ni respuestas del asistente.
+
 Una instalación nueva comienza sin usuarios, datasets ni modelos. Los volúmenes
 `postgres_data`, `app_data` y `model_artifacts` conservan la información local.
 Antes de trasladar una instalación, respaldar los tres volúmenes de forma coherente;

@@ -47,6 +47,52 @@ def test_auth_rbac_and_audit():
         assert any(x["action"] == "auth.failed" for x in events)
         assert any(x["action"] == "navigation.enter" for x in events)
 
+def test_assistant_commands_gemini_and_audit(monkeypatch):
+    import httpx
+    from app import assistant
+
+    calls = []
+    def provider(url, **kwargs):
+        calls.append(kwargs)
+        assert url.startswith("https://generativelanguage.googleapis.com/")
+        assert kwargs["headers"]["x-goog-api-key"] == "test-key"
+        return httpx.Response(200, request=httpx.Request("POST", url), json={
+            "candidates": [{"content": {"parts": [{"text": "Example answer"}]}}],
+        })
+
+    monkeypatch.setenv("API_GEMINI", "test-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
+    monkeypatch.setattr(assistant.httpx, "post", provider)
+    with TestClient(app) as client:
+        path = "/api/assistant/ask"
+        assert client.post(path, json={"question": "Modo oscuro"}).status_code == 401
+        headers = login(client)
+        for question, expected in [("¡Modo oscuro!", "theme.dark"), ("Cambia a Inglés", "language.en"),
+                                   ("Light mode", "theme.light"), ("Switch to Spanish", "language.es")]:
+            response = client.post(path, headers=headers, json={"question": question, "mode": "gemini", "channel": "voice"})
+            assert response.status_code == 200
+            assert response.json()["action"] == expected
+        assert not calls
+        assert client.post("/api/audit/preferences", headers=headers, json={"action": "theme.dark"}).status_code == 200
+        assert client.post("/api/audit/preferences", headers=headers, json={"action": "admin"}).status_code == 422
+        question = "What is crop yield?"
+        response = client.post(path, headers=headers, json={"question": question, "mode": "gemini", "language": "en"})
+        assert response.json() == {"answer": "Example answer", "sources": [], "mode": "gemini"}
+        assert calls[0]["json"]["contents"] == [{"parts": [{"text": question}]}]
+        voice = "/api/assistant/transcribe"
+        assert client.post(voice, headers=headers, json={"audio": "!!!!", "mime_type": "audio/ogg"}).status_code == 422
+        response = client.post(voice, headers=headers, json={"audio": "VEVTVA==", "mime_type": "audio/ogg"})
+        assert response.json() == {"text": "Example answer"}
+        assert calls[-1]["json"]["contents"][0]["parts"][0] == {"inline_data": {"mime_type": "audio/ogg", "data": "VEVTVA=="}}
+        monkeypatch.setenv("API_GEMINI", "")
+        assert client.post(path, headers=headers, json={"question": question, "mode": "gemini"}).status_code == 503
+        events = client.get("/api/audit").json()
+        assert any(x["action"] == "assistant.command" and x["detail"]["channel"] == "voice" for x in events)
+        assert any(x["action"] == "preferences.change" for x in events)
+        assert any(x["action"] == "assistant.error" for x in events)
+        assert any(x["action"] == "assistant.transcribe" for x in events)
+        assert question not in str(events) and "Example answer" not in str(events)
+
 
 def test_optuna_experiment_round_trip():
     with TestClient(app) as client:

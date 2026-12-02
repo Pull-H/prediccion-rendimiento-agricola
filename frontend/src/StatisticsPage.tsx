@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowDownToLine, RefreshCw } from 'lucide-react'
 import { listOf, modelLabel, number, request, type Dataset, type Experiment } from './api'
+import { usePreferences } from './preferences'
 
 const algorithms = ['RandomForest', 'XGBoost', 'LSTM', 'CNN-LSTM', 'CNN-Transformer']
 const protocols: Record<string, string> = {
@@ -27,6 +28,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export default function StatisticsPage() {
+  const { t } = usePreferences()
   const datasetsQuery = useQuery({ queryKey: ['datasets'], queryFn: () => request<unknown>('/datasets') })
   const experimentsQuery = useQuery({ queryKey: ['experiments'], queryFn: () => request<unknown>('/experiments') })
   const datasets = listOf<Dataset>(datasetsQuery.data)
@@ -64,20 +66,20 @@ export default function StatisticsPage() {
     document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url)
   }
   return <>
-    <div className="page-header"><div><span className="eyebrow">EVALUACIÓN CIENTÍFICA</span><h1>Pruebas estadísticas</h1><p>Metodología y resultados exploratorios de los cinco modelos sobre los mismos registros de prueba.</p></div>
-      <button className="button button-outline" onClick={download} disabled={!result || comparison.isFetching}><ArrowDownToLine size={16} /> Descargar resultados JSON</button>
+    <div className="page-header"><div><span className="eyebrow">{t('EVALUACIÓN CIENTÍFICA', 'SCIENTIFIC EVALUATION')}</span><h1>{t('Pruebas estadísticas', 'Statistical tests')}</h1><p>{t('Metodología y resultados exploratorios de los cinco modelos sobre los mismos registros de prueba.', 'Methods and exploratory results for all five models evaluated on the same test records.')}</p></div>
+      <button className="button button-outline" onClick={download} disabled={!result || comparison.isFetching}><ArrowDownToLine size={16} />{t('Descargar resultados JSON', 'Download JSON results')}</button>
     </div>
-    <Section title="Seleccionar experimento comparable">
+    <Section title={t('Seleccionar experimento comparable', 'Select comparable experiments')}>
       <div className="statistics-filters modal-form">
         <div><label htmlFor="stats-dataset">Dataset</label><select id="stats-dataset" value={datasetId} onChange={event => { setChosenDataset(event.target.value); setChosenProtocol('') }}>
-          {!datasets.length && <option value="">Sin datasets</option>}
+          {!datasets.length && <option value="">{t('Sin datasets', 'No datasets')}</option>}
           {datasets.map(dataset => <option key={dataset.id} value={String(dataset.id)}>{dataset.name} · #{dataset.id}</option>)}
         </select></div>
-        <div><label htmlFor="stats-cohort">Evaluación y semilla</label><select id="stats-cohort" value={cohort?.key || ''} disabled={!complete.length} onChange={event => setChosenProtocol(event.target.value)}>
-          {!complete.length && <option value="">Sin cinco modelos comparables</option>}
-          {complete.map(group => <option key={group.key} value={group.key}>{protocols[group.validation]} · semilla {group.seed}</option>)}
+        <div><label htmlFor="stats-cohort">{t('Evaluación y semilla', 'Evaluation and seed')}</label><select id="stats-cohort" value={cohort?.key || ''} disabled={!complete.length} onChange={event => setChosenProtocol(event.target.value)}>
+          {!complete.length && <option value="">{t('Sin cinco modelos comparables', 'No comparable set of five models')}</option>}
+          {complete.map(group => <option key={group.key} value={group.key}>{protocols[group.validation]} · {t('semilla', 'seed')} {group.seed}</option>)}
         </select></div>
-        <button className="button button-outline" type="button" disabled={!cohort || comparison.isFetching} onClick={() => { comparison.refetch(); experimentsQuery.refetch() }}><RefreshCw size={16} /> Recalcular</button>
+        <button className="button button-outline" type="button" disabled={!cohort || comparison.isFetching} onClick={() => { comparison.refetch(); experimentsQuery.refetch() }}><RefreshCw size={16} />{t('Recalcular', 'Recalculate')}</button>
       </div>
       <p className="declared-note">Se usa la última versión de cada algoritmo dentro del mismo dataset, partición y semilla. Se comprueba la huella del CSV y el esquema de variables guardado en los artefactos.</p>
       {(datasetsQuery.isLoading || experimentsQuery.isLoading) && <p role="status">Cargando experimentos…</p>}
