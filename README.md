@@ -29,6 +29,17 @@ una cuenta administradora ni una contraseña de producción en el código.
 - Salud: http://localhost:8000/health
 - Detener conservando datos: `docker compose stop`
 
+### Despliegue en Dokploy
+
+`compose.dokploy.yaml` no publica puertos en el host: Traefik enruta el dominio al
+servicio `frontend` (puerto 80) y nginx reenvía `/api` al backend. Variables
+requeridas en Dokploy: `POSTGRES_PASSWORD`, `JWT_SECRET` (≥ 32 caracteres),
+`CORS_ORIGINS` (URL pública), `COOKIE_SECURE=true` con HTTPS y, opcionalmente,
+`API_GEMINI`. Si se definen `ADMIN_EMAIL` y `ADMIN_PASSWORD` (≥ 12 caracteres),
+el backend crea ese administrador al arrancar cuando todavía no existe
+(`python -m app.bootstrap --from-env --if-missing`). El micrófono del asistente
+requiere HTTPS.
+
 ### Apariencia, idioma y asistente
 
 - Los controles de tema claro/oscuro e idioma español/inglés guardan la preferencia
