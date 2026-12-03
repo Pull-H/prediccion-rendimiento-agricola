@@ -367,8 +367,8 @@ def test_publication_authentication_declared_files_and_integrity(tmp_path, monke
     image = root / "figure.png"
     content = b"\x89PNG\r\n\x1a\nresearch-fixture"
     image.write_bytes(content)
-    catalogue = {"figures": [{"id": i} for i in range(1, 7)],
-                 "tables": [{"id": i} for i in range(1, 7)],
+    catalogue = {"figures": [{"id": i} for i in range(1, 4)],
+                 "tables": [{"id": i} for i in range(1, 6)],
                  "files": {"figure.png": {"path": "figure.png", "bytes": len(content),
                     "sha256": hashlib.sha256(content).hexdigest()}}}
     manifest = root / "catalogo_publicacion.json"
@@ -390,5 +390,7 @@ def test_publication_authentication_declared_files_and_integrity(tmp_path, monke
         (tmp_path / "private.png").write_bytes(content)
         manifest.write_text(json.dumps(catalogue))
         assert client.get("/api/publication/files/figure.png").status_code == 404
+        manifest.write_text(json.dumps({**catalogue, "figures": []}))
+        assert client.get("/api/publication").status_code == 503
         manifest.unlink()
         assert client.get("/api/publication").status_code == 503

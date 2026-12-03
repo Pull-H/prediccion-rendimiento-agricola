@@ -54,6 +54,8 @@ yieldsat_wheat_240d_export.zip
 *.xlsx
 *.xls
 *.tiff
+# Final article materials served by the publication page
+!/publication/*.tiff
 *.zip
 *.7z
 *.rar

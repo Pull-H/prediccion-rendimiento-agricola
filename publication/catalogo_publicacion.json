@@ -1,0 +1,428 @@
+{
+  "title": "AgroVisión: plataforma web reproducible para modelar el rendimiento de cultivos con validación temporal e incertidumbre predictiva",
+  "affiliation": "Universidad Nacional de Trujillo",
+  "language": "es",
+  "scientific_status": "Caso retrospectivo con datos nacionales de trigo (82 países, 1990–2013); sin validación operativa ni en parcelas peruanas",
+  "software_doi": "10.5281/zenodo.24352582",
+  "dataset_sha256": "dbc0964b57d995f25d321145f7f77704db31cc8edd0c44fa10dd0d7b6707fa66",
+  "model_ids": {},
+  "editorial_pending": [],
+  "generated_at_utc": "2026-12-03T13:23:27.096119+00:00",
+  "manuscript": {},
+  "figures": [
+    {
+      "id": 1,
+      "title": "Componentes de AgroVisión y flujo de información",
+      "caption": "Componentes de AgroVisión y flujo de información. Las flechas indican transferencias de datos y de ejecución, no relaciones causales.",
+      "interpretation": "La interfaz React envía las solicitudes a la API FastAPI, que aplica autenticación, roles y auditoría y delega el entrenamiento, la evaluación y la explicación en el motor de investigación. Los datos importados se validan y registran con su procedencia y huella SHA-256; los modelos, protocolos y ensayos se conservan como artefactos persistidos.",
+      "limitations": "Describe la arquitectura del software, no su desempeño predictivo. No equivale a una certificación de seguridad ni a una validación del despliegue en producción.",
+      "png": "figura_01.png",
+      "tiff": "figura_01.tiff",
+      "pdf": null,
+      "preview": "figura_01_vista.png",
+      "dpi": null,
+      "width_px": 2045,
+      "height_px": 948
+    },
+    {
+      "id": 2,
+      "title": "Error en el periodo de prueba (2009–2013)",
+      "caption": "Error en el periodo de prueba (2009–2013). A: RMSE de las referencias y de los modelos, con intervalos de confianza del 95 % por bootstrap de bloques de país. B: RMSE en prueba temporal principal y en países excluidos mediante cinco grupos espaciales; la línea discontinua indica el RMSE de la persistencia.",
+      "interpretation": "Random Forest y XGBoost redujeron el RMSE en torno al 60 % frente a la media del entrenamiento, pero la persistencia (rendimiento de la campaña anterior del mismo país) obtuvo un RMSE menor (0,572 t ha⁻¹). Al excluir países del ajuste y la calibración, el RMSE aumentó a 1,882 y 2,002 t ha⁻¹.",
+      "limitations": "Los intervalos son de la métrica agregada, no intervalos de predicción. La exclusión geográfica reutilizó hiperparámetros seleccionados con todos los países y no constituye una validación espacial independiente; los errores no son comparables con estudios a escala de parcela.",
+      "png": "figura_02.png",
+      "tiff": "figura_02.tiff",
+      "pdf": null,
+      "preview": "figura_02_vista.png",
+      "dpi": 600,
+      "width_px": 4320,
+      "height_px": 1980
+    },
+    {
+      "id": 3,
+      "title": "Cobertura empírica de los intervalos de predicción conformal del 90 %",
+      "caption": "Cobertura empírica de los intervalos de predicción conformal del 90 %. A: cobertura por campaña con el radio calibrado en 2005–2008. B: cobertura total con calibración fija, ventana expansiva y ventana móvil de cuatro campañas; la línea discontinua indica el objetivo nominal.",
+      "interpretation": "Con el radio calibrado en 2005–2008, la cobertura fue de 78,4 % y 79,9 % y descendió hasta 69,1 % y 74,1 % en 2013. La recalibración con ventana expansiva o móvil de cuatro campañas elevó la cobertura hasta 86,8 % y 84,8 %, con intervalos más amplios.",
+      "limitations": "La subcobertura es compatible con un cambio de distribución entre calibración y prueba, pero no identifica su causa. La recalibración supone que cada cosecha se conoce antes de la campaña siguiente; los resultados son retrospectivos.",
+      "png": "figura_03.png",
+      "tiff": "figura_03.tiff",
+      "pdf": null,
+      "preview": "figura_03_vista.png",
+      "dpi": 600,
+      "width_px": 4320,
+      "height_px": 1980
+    }
+  ],
+  "tables": [
+    {
+      "id": 1,
+      "title": "Variables de estudio y su operacionalización",
+      "headers": [
+        "Variable",
+        "Tipo",
+        "Unidad",
+        "Rol"
+      ],
+      "rows": [
+        [
+          "Rendimiento de trigo",
+          "Cuantitativa continua",
+          "t ha⁻¹",
+          "Dependiente"
+        ],
+        [
+          "Precipitación media anual",
+          "Cuantitativa continua",
+          "mm año⁻¹",
+          "Predictora"
+        ],
+        [
+          "Temperatura media anual",
+          "Cuantitativa continua",
+          "°C",
+          "Predictora"
+        ],
+        [
+          "Uso de pesticidas (total nacional)",
+          "Cuantitativa continua",
+          "t",
+          "Predictora"
+        ],
+        [
+          "País",
+          "Categórica nominal",
+          "—",
+          "Predictora"
+        ],
+        [
+          "Cultivo",
+          "Categórica nominal",
+          "—",
+          "Predictora (constante en el caso)"
+        ],
+        [
+          "Campaña (año)",
+          "Categórica ordinal",
+          "—",
+          "Predictora y criterio de partición"
+        ],
+        [
+          "Rendimiento de la campaña anterior",
+          "Cuantitativa continua",
+          "t ha⁻¹",
+          "Predictora (solo análisis exploratorio)"
+        ]
+      ],
+      "note": "Nota. La temperatura se promedió en las combinaciones país–cultivo–año duplicadas. Fuente: elaboración propia a partir de patelris (s. f.)."
+    },
+    {
+      "id": 2,
+      "title": "Configuraciones finales seleccionadas mediante validación cruzada interna",
+      "headers": [
+        "Modelo",
+        "Hiperparámetro",
+        "Valor"
+      ],
+      "rows": [
+        [
+          "Random Forest",
+          "Árboles / profundidad máxima",
+          "197 / 17"
+        ],
+        [
+          "Random Forest",
+          "Mínimo de observaciones por hoja / para dividir",
+          "2 / 17"
+        ],
+        [
+          "Random Forest",
+          "Fracción de variables por división",
+          "0,49809"
+        ],
+        [
+          "XGBoost",
+          "Árboles / profundidad / tasa de aprendizaje",
+          "198 / 6 / 0,12829"
+        ],
+        [
+          "XGBoost",
+          "Submuestra / fracción de columnas",
+          "0,90015 / 0,85405"
+        ],
+        [
+          "XGBoost",
+          "min_child_weight / reg_alpha / reg_lambda",
+          "1 / 0,00018276 / 1,34014"
+        ]
+      ],
+      "note": "Nota. Configuraciones obtenidas con 12 ensayos por estudio, muestreador TPE y semilla 42. Fuente: elaboración propia."
+    },
+    {
+      "id": 3,
+      "title": "Desempeño retrospectivo en las 402 observaciones de prueba (2009–2013)",
+      "headers": [
+        "Método",
+        "MAE (t ha⁻¹)",
+        "RMSE (t ha⁻¹)",
+        "IC 95 % del RMSE",
+        "R²",
+        "WAPE (%)",
+        "MASE",
+        "Cobertura IP 90 %"
+      ],
+      "rows": [
+        [
+          "Media de entrenamiento",
+          "1,586",
+          "2,156",
+          "1,739–2,516",
+          "−0,057",
+          "46,5",
+          "4,96",
+          "—"
+        ],
+        [
+          "Persistencia",
+          "0,380",
+          "0,572",
+          "0,474–0,685",
+          "0,926",
+          "11,1",
+          "1,19",
+          "—"
+        ],
+        [
+          "Random Forest",
+          "0,647",
+          "0,849",
+          "0,713–0,987",
+          "0,836",
+          "19,0",
+          "2,02",
+          "78,4 %"
+        ],
+        [
+          "XGBoost",
+          "0,650",
+          "0,869",
+          "0,724–1,020",
+          "0,828",
+          "19,0",
+          "2,03",
+          "79,9 %"
+        ]
+      ],
+      "note": "Nota. IC: intervalo de confianza por bootstrap de bloques de los 81 países presentes en prueba; no es un intervalo de predicción. IP: intervalo de predicción conformal con cobertura nominal del 90 %. MASE escalado con la persistencia dentro de cada país en 1990–2004. Fuente: elaboración propia."
+    },
+    {
+      "id": 4,
+      "title": "Comparaciones pareadas en el periodo de prueba",
+      "headers": [
+        "Comparación (A frente a B)",
+        "ΔRMSE A − B (IC 95 %)",
+        "DM",
+        "p",
+        "p Holm",
+        "p Wilcoxon",
+        "Países con menor MAE en A"
+      ],
+      "rows": [
+        [
+          "Random Forest frente a XGBoost",
+          "−0,020 (−0,060 a 0,025)",
+          "−0,93",
+          "0,356",
+          "0,356",
+          "0,852",
+          "39 de 81"
+        ],
+        [
+          "Persistencia frente a Random Forest",
+          "−0,277 (−0,441 a −0,118)",
+          "−3,04",
+          "0,003",
+          "0,010",
+          "< 0,001",
+          "61 de 81"
+        ],
+        [
+          "Persistencia frente a XGBoost",
+          "−0,298 (−0,481 a −0,119)",
+          "−2,89",
+          "0,005",
+          "0,010",
+          "< 0,001",
+          "57 de 81"
+        ]
+      ],
+      "note": "Nota. DM: estadístico de tipo Diebold–Mariano para paneles sobre el diferencial de pérdidas cuadráticas, con varianza agrupada por país (80 grados de libertad). Valores negativos de ΔRMSE favorecen al método A. IC por bootstrap de 2000 remuestreos de países. Fuente: elaboración propia."
+    },
+    {
+      "id": 5,
+      "title": "Desempeño en los escenarios de robustez",
+      "headers": [
+        "Escenario",
+        "Modelo",
+        "RMSE (t ha⁻¹)",
+        "R²",
+        "MASE",
+        "Cobertura IP 90 %"
+      ],
+      "rows": [
+        [
+          "Principal: prueba temporal (2009–2013)",
+          "Random Forest",
+          "0,849",
+          "0,836",
+          "2,02",
+          "78,4 %"
+        ],
+        [
+          "",
+          "XGBoost",
+          "0,869",
+          "0,828",
+          "2,03",
+          "79,9 %"
+        ],
+        [
+          "Países excluidos del ajuste (2009–2013)",
+          "Random Forest",
+          "1,882",
+          "0,195",
+          "4,17",
+          "55,0 %"
+        ],
+        [
+          "",
+          "XGBoost",
+          "2,002",
+          "0,089",
+          "4,53",
+          "53,7 %"
+        ],
+        [
+          "Partición ≈70/15/15 (2011–2013)",
+          "Random Forest",
+          "0,840",
+          "0,838",
+          "2,05",
+          "85,5 %"
+        ],
+        [
+          "",
+          "XGBoost",
+          "0,817",
+          "0,847",
+          "1,99",
+          "86,0 %"
+        ],
+        [
+          "Con rendimiento previo (post hoc)",
+          "Random Forest",
+          "0,514",
+          "0,940",
+          "1,20",
+          "90,0 %"
+        ],
+        [
+          "",
+          "XGBoost",
+          "0,534",
+          "0,935",
+          "1,25",
+          "90,5 %"
+        ],
+        [
+          "Con rendimiento previo, países excluidos del ajuste",
+          "Random Forest",
+          "0,609",
+          "0,916",
+          "1,41",
+          "87,1 %"
+        ],
+        [
+          "",
+          "XGBoost",
+          "0,782",
+          "0,861",
+          "1,82",
+          "76,9 %"
+        ]
+      ],
+      "note": "Nota. Se reutilizaron los hiperparámetros del periodo de desarrollo, incluidos los escenarios de exclusión geográfica; solo el análisis con rendimiento previo repitió la búsqueda anidada. La exclusión de países no fue independiente de la selección de hiperparámetros. RMSE de la persistencia en 2009–2013: 0,572 t ha⁻¹. Fuente: elaboración propia."
+    }
+  ],
+  "files": {
+    "figura_01.png": {
+      "path": "figura_01.png",
+      "sha256": "64adbc8d2fcdb972342ade61e08f27885f6ccd82f0d17ac7e350b382879dc395",
+      "bytes": 127376
+    },
+    "figura_01.tiff": {
+      "path": "figura_01.tiff",
+      "sha256": "c41eff30a10c3a312e71b226a453c6d594ca38799ba9b04c939f8d3e3eae38b7",
+      "bytes": 173352
+    },
+    "figura_01_vista.png": {
+      "path": "figura_01_vista.png",
+      "sha256": "ba6b78726f332a8308d1d249357312f5aa45f994074d556ca6377379019e79e3",
+      "bytes": 219525
+    },
+    "figura_02.png": {
+      "path": "figura_02.png",
+      "sha256": "adb105f280c613d9ec283cd3571d280d9e35344024c4293bdba64d5d4f4a3ba2",
+      "bytes": 214644
+    },
+    "figura_02.tiff": {
+      "path": "figura_02.tiff",
+      "sha256": "ec080b5e6502290fd3b17854eef217e833d11f5d3beb2818256a1f29e6da0721",
+      "bytes": 545484
+    },
+    "figura_02_vista.png": {
+      "path": "figura_02_vista.png",
+      "sha256": "ecdd4f6a2f4904c78bc58f0dcb4c33b35524eadf103a130d30eb43124712b070",
+      "bytes": 109258
+    },
+    "figura_03.png": {
+      "path": "figura_03.png",
+      "sha256": "546bc513fc76b1d81965fd7780f14c230414264a5057c9ef99ca533185ced48c",
+      "bytes": 332884
+    },
+    "figura_03.tiff": {
+      "path": "figura_03.tiff",
+      "sha256": "0edfa1b2b165e24ce16a4a60711dd9e8eba056b69d7dd32d91ec54fe968fc334",
+      "bytes": 521736
+    },
+    "figura_03_vista.png": {
+      "path": "figura_03_vista.png",
+      "sha256": "71323982d581c839ae994330e5799e026b8348c328559a2098901fbdefbcac9d",
+      "bytes": 154827
+    },
+    "tabla_01.csv": {
+      "path": "tabla_01.csv",
+      "sha256": "bf35fd95dee5ab31e4d15d48cc278e4b23f7d0c3de37f248f70f4fe4b4b75a08",
+      "bytes": 598
+    },
+    "tabla_02.csv": {
+      "path": "tabla_02.csv",
+      "sha256": "6905915d728951c2d87b73fdf0cf1f632f1ab784f2359ce48ee4839538e00ac9",
+      "bytes": 437
+    },
+    "tabla_03.csv": {
+      "path": "tabla_03.csv",
+      "sha256": "63ff36f1d59c5eaaca52427abaf40b7125bda1ac57b89a989a2b7b2c18346861",
+      "bytes": 405
+    },
+    "tabla_04.csv": {
+      "path": "tabla_04.csv",
+      "sha256": "0bbbbd99113071e51d59fae70264c91e264347b0d58581fac0ded0c7bf41e9b6",
+      "bytes": 436
+    },
+    "tabla_05.csv": {
+      "path": "tabla_05.csv",
+      "sha256": "1f1a6f2605fac7da8e330344585c6584e9974d511b9820bfe41d9d35de899450",
+      "bytes": 720
+    }
+  }
+}

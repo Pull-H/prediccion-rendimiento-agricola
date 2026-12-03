@@ -22,3 +22,4 @@ frontend/.npm-cache
 *.tiff
 *.zip
 *.log
+!publication/*.tiff

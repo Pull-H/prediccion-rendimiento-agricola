@@ -1,0 +1,4 @@
+﻿Comparación (A frente a B),ΔRMSE A − B (IC 95 %),DM,p,p Holm,p Wilcoxon,Países con menor MAE en A
+Random Forest frente a XGBoost,"−0,020 (−0,060 a 0,025)","−0,93","0,356","0,356","0,852",39 de 81
+Persistencia frente a Random Forest,"−0,277 (−0,441 a −0,118)","−3,04","0,003","0,010","< 0,001",61 de 81
+Persistencia frente a XGBoost,"−0,298 (−0,481 a −0,119)","−2,89","0,005","0,010","< 0,001",57 de 81

@@ -1,0 +1,7 @@
+﻿Modelo,Hiperparámetro,Valor
+Random Forest,Árboles / profundidad máxima,197 / 17
+Random Forest,Mínimo de observaciones por hoja / para dividir,2 / 17
+Random Forest,Fracción de variables por división,"0,49809"
+XGBoost,Árboles / profundidad / tasa de aprendizaje,"198 / 6 / 0,12829"
+XGBoost,Submuestra / fracción de columnas,"0,90015 / 0,85405"
+XGBoost,min_child_weight / reg_alpha / reg_lambda,"1 / 0,00018276 / 1,34014"

@@ -7,6 +7,7 @@ RUN if [ "$INSTALL_TORCH" = "true" ]; then pip install --no-cache-dir --index-ur
 COPY backend/app /app/backend/app
 COPY backend/alembic /app/backend/alembic
 COPY alembic.ini /app/alembic.ini
+COPY publication /app/publication
 RUN mkdir -p /app/data /app/artifacts
 ENV PYTHONPATH=/app/backend
 EXPOSE 8000

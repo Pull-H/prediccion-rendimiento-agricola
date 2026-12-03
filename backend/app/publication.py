@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 from .models import User
 from .security import current_user
 
-PUBLICATION_DIR = Path(os.getenv("PUBLICATION_DIR", str(Path(__file__).resolve().parents[2] / "docs" / "manuscrito")))
+PUBLICATION_DIR = Path(os.getenv("PUBLICATION_DIR", str(Path(__file__).resolve().parents[2] / "publication")))
 router = APIRouter(prefix="/api/publication", tags=["Artículo y figuras"])
 MIME = {".png": "image/png", ".tiff": "image/tiff", ".pdf": "application/pdf",
         ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -22,8 +22,8 @@ MIME = {".png": "image/png", ".tiff": "image/tiff", ".pdf": "application/pdf",
 def catalogue():
     try:
         payload = json.loads((PUBLICATION_DIR / "catalogo_publicacion.json").read_text(encoding="utf-8"))
-        if len(payload["figures"]) != 6 or len(payload["tables"]) != 6 or not isinstance(payload["files"], dict):
-            raise ValueError("Expected six figures and six tables")
+        if not payload["figures"] or not isinstance(payload["tables"], list) or not isinstance(payload["files"], dict):
+            raise ValueError("The catalogue needs figures, a table list and a file index")
         return payload
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise HTTPException(503, "Los materiales del artículo todavía no están disponibles") from exc

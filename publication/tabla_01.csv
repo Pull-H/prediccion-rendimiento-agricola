@@ -1,0 +1,9 @@
+﻿Variable,Tipo,Unidad,Rol
+Rendimiento de trigo,Cuantitativa continua,t ha⁻¹,Dependiente
+Precipitación media anual,Cuantitativa continua,mm año⁻¹,Predictora
+Temperatura media anual,Cuantitativa continua,°C,Predictora
+Uso de pesticidas (total nacional),Cuantitativa continua,t,Predictora
+País,Categórica nominal,—,Predictora
+Cultivo,Categórica nominal,—,Predictora (constante en el caso)
+Campaña (año),Categórica ordinal,—,Predictora y criterio de partición
+Rendimiento de la campaña anterior,Cuantitativa continua,t ha⁻¹,Predictora (solo análisis exploratorio)

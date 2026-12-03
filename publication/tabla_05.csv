@@ -1,0 +1,11 @@
+﻿Escenario,Modelo,RMSE (t ha⁻¹),R²,MASE,Cobertura IP 90 %
+Principal: prueba temporal (2009–2013),Random Forest,"0,849","0,836","2,02","78,4 %"
+,XGBoost,"0,869","0,828","2,03","79,9 %"
+Países excluidos del ajuste (2009–2013),Random Forest,"1,882","0,195","4,17","55,0 %"
+,XGBoost,"2,002","0,089","4,53","53,7 %"
+Partición ≈70/15/15 (2011–2013),Random Forest,"0,840","0,838","2,05","85,5 %"
+,XGBoost,"0,817","0,847","1,99","86,0 %"
+Con rendimiento previo (post hoc),Random Forest,"0,514","0,940","1,20","90,0 %"
+,XGBoost,"0,534","0,935","1,25","90,5 %"
+"Con rendimiento previo, países excluidos del ajuste",Random Forest,"0,609","0,916","1,41","87,1 %"
+,XGBoost,"0,782","0,861","1,82","76,9 %"
