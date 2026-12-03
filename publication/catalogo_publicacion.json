@@ -7,7 +7,7 @@
   "dataset_sha256": "dbc0964b57d995f25d321145f7f77704db31cc8edd0c44fa10dd0d7b6707fa66",
   "model_ids": {},
   "editorial_pending": [],
-  "generated_at_utc": "2026-12-03T13:23:27.096119+00:00",
+  "generated_at_utc": "2026-12-03T13:24:54.524775+00:00",
   "manuscript": {},
   "figures": [
     {
@@ -401,28 +401,28 @@
     },
     "tabla_01.csv": {
       "path": "tabla_01.csv",
-      "sha256": "bf35fd95dee5ab31e4d15d48cc278e4b23f7d0c3de37f248f70f4fe4b4b75a08",
-      "bytes": 598
+      "sha256": "e28373cad99784143e11e18e2717b7978dc163c43a7de4f3dcfbabfd4c8b4080",
+      "bytes": 589
     },
     "tabla_02.csv": {
       "path": "tabla_02.csv",
-      "sha256": "6905915d728951c2d87b73fdf0cf1f632f1ab784f2359ce48ee4839538e00ac9",
-      "bytes": 437
+      "sha256": "c9e034b5e63a0ceabff24ab8de1e032896e573687b25adf6ed19990df10185f1",
+      "bytes": 430
     },
     "tabla_03.csv": {
       "path": "tabla_03.csv",
-      "sha256": "63ff36f1d59c5eaaca52427abaf40b7125bda1ac57b89a989a2b7b2c18346861",
-      "bytes": 405
+      "sha256": "4a1ef640546663cde4b2b9a0a98ab2fea184e4be8646b3e798dc1f9293fdd66a",
+      "bytes": 400
     },
     "tabla_04.csv": {
       "path": "tabla_04.csv",
-      "sha256": "0bbbbd99113071e51d59fae70264c91e264347b0d58581fac0ded0c7bf41e9b6",
-      "bytes": 436
+      "sha256": "e2c95461cab6ed4a2242fdfbd9066ee11c5784aa478dac3d082e777e31dc182f",
+      "bytes": 432
     },
     "tabla_05.csv": {
       "path": "tabla_05.csv",
-      "sha256": "1f1a6f2605fac7da8e330344585c6584e9974d511b9820bfe41d9d35de899450",
-      "bytes": 720
+      "sha256": "8beced3b8424ac1d9cd09a9acdea24591437e17f64d7a7c8ec4a304d1f5a96b8",
+      "bytes": 709
     }
   }
 }

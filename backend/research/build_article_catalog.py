@@ -131,7 +131,7 @@ def main():
     for table in tables:
         path = OUT / f"tabla_{table['id']:02d}.csv"
         with path.open("w", encoding="utf-8-sig", newline="") as stream:
-            writer = csv.writer(stream)
+            writer = csv.writer(stream, lineterminator="\n")
             writer.writerow(table["headers"]); writer.writerows(table["rows"])
         register(path)
     catalogue = {
@@ -143,7 +143,8 @@ def main():
         "manuscript": manuscript, "figures": sorted(figures, key=lambda f: f["id"]),
         "tables": sorted(tables, key=lambda t: t["id"]), "files": files,
     }
-    (OUT / "catalogo_publicacion.json").write_text(json.dumps(catalogue, indent=2, ensure_ascii=False), encoding="utf-8")
+    with (OUT / "catalogo_publicacion.json").open("w", encoding="utf-8", newline="\n") as stream:
+        stream.write(json.dumps(catalogue, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps({"figures": len(figures), "tables": [t["id"] for t in tables], "files": len(files)}))
 
 
